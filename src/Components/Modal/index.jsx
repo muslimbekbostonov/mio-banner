@@ -1,6 +1,7 @@
 import { Plus, X, LoaderCircle } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import DetailsSection from "./DetailsSection";
+import CloseConfirmModal from "../CloseConfirmModal";
 
 function useObjectUrl(file) {
   const [objectUrl, setObjectUrl] = useState(null);
@@ -18,7 +19,7 @@ function useObjectUrl(file) {
 
 function PreviewBox({ url, loading }) {
   return (
-    <div className="w-full h-50 rounded-xl border-2 border-[#CCCCCC] overflow-hidden flex items-center justify-center">
+    <div className="w-full h-44 rounded-xl border-2 border-[#CCCCCC] overflow-hidden flex items-center justify-center bg-[#F8F8F8]">
       {loading ? (
         <LoaderCircle size={24} className="text-[#C5C5C5] animate-spin" />
       ) : url ? (
@@ -46,6 +47,7 @@ export default function Modal({
   const [visible, setVisible] = useState(false);
   const toastTimerRef = useRef(null);
   const [trySubmit, setTrySubmit] = useState(false);
+  const [confirmClose, setConfirmClose] = useState(false);
 
   const imageObjectUrl = useObjectUrl(image.file);
   const imagePreviewUrl = imageObjectUrl || image.url || null;
@@ -58,6 +60,9 @@ export default function Modal({
 
   const canSave = hasImage && hasActiveUntil && hasUrl && !image.loading;
 
+  // Forma to'ldirilganmi? (biror narsa kiritilganmi)
+  const isDirty = hasImage || hasActiveUntil || hasUrl;
+
   function resetAll() {
     setImage({ file: null, url: null, loading: false });
     setActiveUntil("");
@@ -68,6 +73,7 @@ export default function Modal({
 
   useEffect(() => {
     if (!isOpen) return;
+    setConfirmClose(false);
     if (editingBanner) {
       setImage({
         file: null,
@@ -110,54 +116,75 @@ export default function Modal({
     setSaving(true);
 
     setTimeout(() => {
-      const bannerData = {
-        imageUrl: imagePreviewUrl,
-        activeUntil,
-        unlimited,
-        bannerUrl,
-      };
+      try {
+        const bannerData = {
+          imageUrl: imagePreviewUrl,
+          activeUntil,
+          unlimited,
+          bannerUrl,
+        };
 
-      if (isEditMode) {
-        onUpdate({ ...editingBanner, ...bannerData });
-      } else {
-        onSave(bannerData);
+        if (isEditMode) {
+          onUpdate({ ...editingBanner, ...bannerData });
+        } else {
+          onSave(bannerData);
+        }
+
+        setSaving(false);
+        closeModal();
+        showToast(
+          isEditMode
+            ? "Banner changed successfully"
+            : "Banner posted successfully",
+        );
+      } catch {
+        setSaving(false);
+        showToast("Something went wrong. Please try again.");
       }
-
-      setSaving(false);
-      closeModal();
-      showToast(
-        isEditMode
-          ? "Banner changed successfully"
-          : "Banner posted successfully",
-      );
     }, 1500);
   }
 
-  function handleCancel() {
+  // Yopishga urinish — dirty bo'lsa confirm so'raydi
+  function tryClose() {
     if (saving) return;
-    const wasEditMode = isEditMode;
+    if (isDirty) {
+      setConfirmClose(true);
+    } else {
+      closeModal();
+    }
+  }
+
+  function handleConfirmClose() {
+    setConfirmClose(false);
     closeModal();
-    showToast(wasEditMode ? "Banner not changed" : "Banner not posted");
+  }
+
+  function handleCancelClose() {
+    setConfirmClose(false);
+  }
+
+  function handleCancel() {
+    tryClose();
   }
 
   return (
     <>
       <div
-        onClick={(e) => e.target === e.currentTarget && !saving && closeModal()}
+        onClick={(e) => e.target === e.currentTarget && !saving && tryClose()}
         className={`fixed inset-0 z-50 flex p-6 justify-end transition-all duration-300
           ${isOpen ? "bg-black/40 pointer-events-auto" : "bg-black/0 pointer-events-none"}`}
       >
         <div
-          className={`flex flex-col bg-white w-124 rounded-3xl max-h-full transition-all duration-300
+          className={`bg-white w-130 rounded-2xl max-h-full flex flex-col transition-all duration-300
             ${isOpen ? "opacity-100 translate-x-0" : "opacity-0 translate-x-12"}`}
         >
           {/* Header */}
-          <div className="flex justify-between items-center p-4 shrink-0">
+          <div className="shrink-0 bg-white flex justify-between items-center p-4 border-b border-[#EDEDED]">
             <h2 className="text-[20px] font-semibold text-[#0B0B0B]">
               {isEditMode ? "Edit banner" : "Add new banner"}
             </h2>
             <button
-              onClick={closeModal}
+              onClick={tryClose}
               disabled={saving}
               className="rounded-full bg-[#0000000D] p-2 hover:bg-[#00000019] transition-colors duration-200"
             >
@@ -165,8 +192,8 @@ export default function Modal({
             </button>
           </div>
 
-          {/* Content */}
-          <div className="flex flex-col gap-4 px-4 flex-1 overflow-y-auto simple-scroll">
+          {/* Content — scroll bo'ladi */}
+          <div className="flex-1 overflow-y-auto simple-scroll flex flex-col gap-4 px-4 pt-4 pb-2">
             <PreviewBox url={imagePreviewUrl} loading={image.loading} />
             <DetailsSection
               activeUntil={activeUntil}
@@ -183,7 +210,7 @@ export default function Modal({
           </div>
 
           {/* Footer */}
-          <div className="flex justify-end gap-3 p-4 border-t border-[#EDEDED] shrink-0">
+          <div className="shrink-0 bg-white flex justify-end gap-3 p-4 border-t border-[#EDEDED]">
             <button
               onClick={handleCancel}
               disabled={saving}
@@ -219,6 +246,13 @@ export default function Modal({
           </div>
         </div>
       </div>
+
+      {/* Close confirm modal */}
+      <CloseConfirmModal
+        isOpen={confirmClose}
+        onCancel={handleCancelClose}
+        onConfirm={handleConfirmClose}
+      />
 
       {/* Toast */}
       {toastMsg && (

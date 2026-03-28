@@ -113,10 +113,10 @@ export default function DetailsSection({
   }, [showDateError]);
 
   return (
-    <div className="flex flex-col gap-4">
-      <h2 className="text-[#0B0B0B] text-[20px] font-semibold">Details</h2>
+    <div className="flex flex-col flex-1 min-h-0">
+      <h2 className="text-[#0B0B0B] text-[20px] font-semibold mb-4">Details</h2>
 
-      {/* Active until */}
+      {/* ── Active until — overflow yo'q, DatePicker erkin ochiladi ── */}
       <div className="flex flex-col gap-2 pb-4 border-b-2 border-[#EDEDED]">
         <p className="text-sm font-medium text-[#0B0B0B]">
           <span className="text-[#E73C50]">*</span> Active until
@@ -129,12 +129,13 @@ export default function DetailsSection({
             className={`flex justify-between items-center py-2.5 px-3 border rounded-lg bg-[#F0F0F0] cursor-pointer
               ${showDateError ? "border-[#E73C50]" : "border-[#CCCCCC]"}`}
           >
-            <span className="text-sm text-[#757575]">Unlimited</span>
+            <span className="text-sm text-[#757575]">
+              Title<span className="text-[#E73C50]"> *</span>
+            </span>
             <Calendar size={16} className="text-[#757575] shrink-0" />
           </div>
         ) : (
-          // 🔥 FAQT SHU YER O‘ZGARDI
-          <div ref={dateRef} className="relative z-50">
+          <div ref={dateRef}>
             <DatePicker
               value={activeUntil}
               onChange={onActiveUntilChange}
@@ -164,41 +165,44 @@ export default function DetailsSection({
         </div>
       </div>
 
-      {/* Banner image */}
-      <ImageInput
-        fileState={image}
-        onFileChange={onImageChange}
-        onFileRemove={onImageRemove}
-        showEmptyError={trySubmit}
-      />
+      {/* ── Pastki qism — bu yerda scroll ishlaydi ── */}
+      <div className="flex flex-col gap-4 overflow-y-auto simple-scroll pt-4 pb-2">
+        {/* Banner image */}
+        <ImageInput
+          fileState={image}
+          onFileChange={onImageChange}
+          onFileRemove={onImageRemove}
+          showEmptyError={trySubmit}
+        />
 
-      {/* Banner URL */}
-      <div className="flex flex-col gap-2">
-        <p className="text-sm text-[#0B0B0B] font-medium">
-          <span className="text-[#E73C50]">* </span>Banner URL
-        </p>
-        <div
-          className={`flex items-center py-2.5 px-3 border rounded-lg transition
-            ${
-              showUrlError
-                ? "border-[#E73C50]"
-                : "border-[#CCCCCC] focus-within:border-[#1D1D1E] hover:border-[#1D1D1E]"
-            }`}
-        >
-          <input
-            className="w-full outline-none text-sm"
-            placeholder="Enter URL"
-            type="text"
-            value={bannerUrl}
-            onChange={(e) => onBannerUrlChange(e.target.value)}
-          />
+        {/* Banner URL */}
+        <div className="flex flex-col gap-2">
+          <p className="text-sm text-[#0B0B0B] font-medium">
+            <span className="text-[#E73C50]">* </span>Banner URL
+          </p>
+          <div
+            className={`flex items-center py-2.5 px-3 border rounded-lg transition
+              ${
+                showUrlError
+                  ? "border-[#E73C50]"
+                  : "border-[#CCCCCC] focus-within:border-[#1D1D1E] hover:border-[#1D1D1E]"
+              }`}
+          >
+            <input
+              className="w-full outline-none text-sm"
+              placeholder="Enter URL"
+              type="text"
+              value={bannerUrl}
+              onChange={(e) => onBannerUrlChange(e.target.value)}
+            />
+          </div>
+          {showUrlError && (
+            <p className="text-xs text-[#E73C50]">This field is required</p>
+          )}
+          <p className="text-[13px] text-[#757575]">
+            The link the user will be redirected to when they click the banner
+          </p>
         </div>
-        {showUrlError && (
-          <p className="text-xs text-[#E73C50]">This field is required</p>
-        )}
-        <p className="text-[13px] text-[#757575]">
-          The link the user will be redirected to when they click the banner
-        </p>
       </div>
     </div>
   );
